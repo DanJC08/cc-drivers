@@ -50,7 +50,7 @@ document.getElementById('btn').onclick=async()=>{
   try{
     await signInWithEmailAndPassword(auth, correo, pass);
     document.getElementById('msg').innerHTML="<b style='color:green'>✅ Entrando...</b>";
-    setTimeout(()=> window.location.href="clientes.html", 800);
+    setTimeout(()=> window.location.href="../clientes/clientes-app.html", 800);
   }catch(e){ alert("Correo o contraseña incorrectos"); }
 };
 
