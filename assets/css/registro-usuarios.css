@@ -1,0 +1,13 @@
+*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif}
+body{margin:0;background:#F5F5F7;display:flex;justify-content:center;min-height:100vh}
+.card{width:100%;max-width:430px;background:#fff;margin:20px;border-radius:24px;padding:24px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
+.logo-wrap{text-align:center;margin-bottom:12px}
+.logo-wrap img{width:100px;height:100px;object-fit:contain;border-radius:20px}
+.logo-wrap h1{font-size:22px;margin:8px 0 2px;color:#0A1931}
+.logo-wrap p{color:#8E8E93;font-size:14px;margin:0}
+h1{font-size:24px;margin:0 0 6px} p{color:#8E8E93;font-size:14px;margin:0 0 16px}
+input{width:100%;padding:14px;border:1px solid #E5E5EA;border-radius:12px;margin:8px 0;font-size:16px}
+button{width:100%;padding:16px;border:0;border-radius:14px;font-weight:800;font-size:16px;margin-top:12px;cursor:pointer}
+.btn-main{background:#0A1931;color:#C5A880}
+#msg{margin-top:12px;font-size:13px;text-align:center}
+a{color:#0A1931;font-size:13px;text-align:center;display:block;margin-top:14px}
