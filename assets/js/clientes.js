@@ -1,6 +1,16 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { getFirestore, collection, addDoc, doc, onSnapshot, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-const db=getFirestore(initializeApp({apiKey:"AIzaSyChsXZQJMSSU2iYm2WgbQUO_dnzNPzT3kI",authDomain:"cc-drivers.firebaseapp.com",projectId:"cc-drivers",storageBucket:"cc-drivers.firebasestorage.app",messagingSenderId:"1052687152920",appId:"1:1052687152920:web:3b0f29e77fc51f4162d06d"}));
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+const app = initializeApp({apiKey:"AIzaSyChsXZQJMSSU2iYm2WgbQUO_dnzNPzT3kI",authDomain:"cc-drivers.firebaseapp.com",projectId:"cc-drivers",storageBucket:"cc-drivers.firebasestorage.app",messagingSenderId:"1052687152920",appId:"1:1052687152920:web:3b0f29e77fc51f4162d06d"});
+const db=getFirestore(app);
+const auth=getAuth(app);
+
+// CANDADO: Si no inició sesión, lo manda al login
+onAuthStateChanged(auth, (user)=>{
+  if(!user){
+    window.location.href="login-usuarios.html";
+  }
+});
 const origenInput = document.getElementById('origen');
 const destinoInput = document.getElementById('destino');
 const sugO = document.getElementById('sug-origen');
@@ -62,4 +72,3 @@ document.getElementById('btn').onclick=async()=>{
     origenInput.value=''; destinoInput.value=''; fechaHoraInput.value=''; fechaHoraInput.type='text'; origenCoords=null; destinoCoords=null; precioBox.style.display='none'; ultimoCalculo=null; mostrarChipUltimaDireccion();
   }catch(e){ console.error(e); estado.textContent='❌ '+e; estado.className='err'; estado.style.display='block'; btn.textContent='Solicitar Viaje'; btn.disabled=false; }
 };
-if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js'); }
