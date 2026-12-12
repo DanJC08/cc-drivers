@@ -3,21 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Registro - CC Drivers</title>
-<style>
-*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif}
-body{margin:0;background:#F5F5F7;display:flex;justify-content:center;min-height:100vh}
-.card{width:100%;max-width:430px;background:#fff;margin:20px;border-radius:24px;padding:24px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
-.logo-wrap{text-align:center;margin-bottom:12px}
-.logo-wrap img{width:100px;height:100px;object-fit:contain;border-radius:20px}
-.logo-wrap h1{font-size:22px;margin:8px 0 2px;color:#0A1931}
-.logo-wrap p{color:#8E8E93;font-size:14px;margin:0}
-h1{font-size:24px;margin:0 0 6px} p{color:#8E8E93;font-size:14px;margin:0 0 16px}
-input{width:100%;padding:14px;border:1px solid #E5E5EA;border-radius:12px;margin:8px 0;font-size:16px}
-button{width:100%;padding:16px;border:0;border-radius:14px;font-weight:800;font-size:16px;margin-top:12px;cursor:pointer}
-.btn-main{background:#0A1931;color:#C5A880}
-#msg{margin-top:12px;font-size:13px;text-align:center}
-a{color:#0A1931;font-size:13px;text-align:center;display:block;margin-top:14px}
-</style>
+<link rel="stylesheet" href="../assets/css/registro-usuarios.css">
 </head>
 <body>
 <div class="card">
@@ -25,46 +11,14 @@ a{color:#0A1931;font-size:13px;text-align:center;display:block;margin-top:14px}
 <img src="../assets/icons/icon-512.png" alt="CC Drivers">
 <p>Clientes</p>
 </div>
-
 <input id="nombre" placeholder="Nombre completo">
 <input id="telefono" placeholder="WhatsApp">
 <input id="correo" placeholder="Correo" type="email">
 <input id="pass" placeholder="Contraseña" type="password">
-
 <button class="btn-main" id="btn">Crear cuenta</button>
 <a href="login-usuarios.html">¿Ya tienes cuenta? Inicia sesión</a>
 <div id="msg"></div>
 </div>
-
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, updateProfile, sendEmailVerification } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
-import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-
-const firebaseConfig={apiKey:"AIzaSyChsXZQJMSSU2iYm2WgbQUO_dnzNPzT3kI",authDomain:"cc-drivers.firebaseapp.com",projectId:"cc-drivers",storageBucket:"cc-drivers.firebasestorage.app",messagingSenderId:"1052687152920",appId:"1:1052687152920:web:3b0f29e77fc51f4162d06d"};
-const app=initializeApp(firebaseConfig);
-const auth=getAuth(app); const db=getFirestore(app);
-
-document.getElementById('btn').onclick=async()=>{
-  const nombre=document.getElementById('nombre').value.trim();
-  const telefono=document.getElementById('telefono').value.trim();
-  const correo=document.getElementById('correo').value.trim();
-  const pass=document.getElementById('pass').value.trim();
-  if(!nombre||!telefono||!correo||!pass) return alert("Llena todo");
-  if(pass.length < 6) return alert("La contraseña debe tener mínimo 6 caracteres");
-  try{
-    const cred=await createUserWithEmailAndPassword(auth, correo, pass);
-    await updateProfile(cred.user, {displayName:nombre});
-    await setDoc(doc(db,"usuarios",cred.user.uid),{
-      nombre, telefono, correo, fotoURL:"",
-      uid:cred.user.uid, estado:"activo",
-      creado:new Date().toISOString()
-    });
-    await sendEmailVerification(cred.user);
-    document.getElementById('msg').innerHTML="<b style='color:green'>✅ Cuenta creada. Te mandamos un correo para verificar tu cuenta. Revisa tu bandeja o spam.</b>";
-    setTimeout(()=> window.location.href="clientes.html", 2500);
-  }catch(e){ alert(e.message); }
-};
-</script>
+<script type="module" src="../assets/js/registro-usuarios.js"></script>
 </body>
 </html>
