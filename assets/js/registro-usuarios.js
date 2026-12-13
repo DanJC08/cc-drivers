@@ -11,14 +11,18 @@ document.getElementById('btn').onclick=async()=>{
   const telefono=document.getElementById('telefono').value.trim();
   const correo=document.getElementById('correo').value.trim();
   const pass=document.getElementById('pass').value.trim();
+  const chkPriv=document.getElementById('chkPriv');
   if(!nombre||!telefono||!correo||!pass) return alert("Llena todo");
   if(pass.length < 6) return alert("La contraseña debe tener mínimo 6 caracteres");
+  if(!chkPriv.checked) return alert("Debes aceptar el Aviso de Privacidad");
   try{
     const cred=await createUserWithEmailAndPassword(auth, correo, pass);
     await updateProfile(cred.user, {displayName:nombre});
     await setDoc(doc(db,"usuarios",cred.user.uid),{
       nombre, telefono, correo, fotoURL:"",
       uid:cred.user.uid, estado:"activo",
+      aceptoPrivacidad: true,
+      privacidadFecha: new Date().toISOString(),
       creado:new Date().toISOString()
     });
     await sendEmailVerification(cred.user);
