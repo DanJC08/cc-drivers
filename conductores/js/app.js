@@ -30,6 +30,48 @@ try{
 let conductorCoords = null, conductorData = null, viajesPendientes = [], viajesTomados = [], prevCount = -1;
 let unsubPendientes = null, unsubTomados = null, ultimoUpdate = 0, watchId = null;
 
+// CACHE DE USUARIOS REGISTRADOS - para no leer Firestore a cada rato
+const cacheUsuarios = new Map();
+
+// JALA DATOS DEL USUARIO REGISTRADO - Cambio 3
+async function enriquecerViajes(viajes){
+  for(let v of viajes){
+    const uid = v.clienteUid || v.usuarioUid || v.uidCliente || null;
+    if(!uid){
+      v._usuarioNombre = v.cliente || 'Cliente';
+      v._usuarioTelefono = v.telefono || '';
+      v._usuarioVerificado = false;
+      continue;
+    }
+    if(cacheUsuarios.has(uid)){
+      const u = cacheUsuarios.get(uid);
+      v._usuarioNombre = u.nombre || v.cliente || 'Cliente';
+      v._usuarioTelefono = u.telefono || v.telefono || '';
+      v._usuarioVerificado = true;
+      continue;
+    }
+    try{
+      const snap = await getDoc(doc(db, "usuarios", uid));
+      if(snap.exists()){
+        const u = snap.data();
+        cacheUsuarios.set(uid, u);
+        v._usuarioNombre = u.nombre || v.cliente || 'Cliente';
+        v._usuarioTelefono = u.telefono || v.telefono || '';
+        v._usuarioVerificado = true;
+      } else {
+        v._usuarioNombre = v.cliente || 'Cliente';
+        v._usuarioTelefono = v.telefono || '';
+        v._usuarioVerificado = false;
+      }
+    }catch(e){
+      v._usuarioNombre = v.cliente || 'Cliente';
+      v._usuarioTelefono = v.telefono || '';
+      v._usuarioVerificado = false;
+    }
+  }
+  return viajes;
+}
+
 const audio = new Audio('../assets/sounds/mk64_toad01.wav');
 audio.preload='auto'; audio.volume = 1.0; let audioListo=false;
 function desbloquearAudio(){ if(audioListo) return; audio.play().then(()=>{audio.pause();audio.currentTime=0;audioListo=true;}).catch(()=>{}); }
@@ -47,15 +89,15 @@ onAuthStateChanged(auth, async (user)=>{
     subInfo.textContent = `👋 ${conductorData.nombre} • Base $${tarifa.base} • GPS buscando...`;
     if(unsubPendientes) unsubPendientes();
     const qPend = query(collection(db,"servicios_prueba"),where("estado","in",["pendiente","programado"]),limit(20));
-    unsubPendientes = onSnapshot(qPend, (snap)=>{
+    unsubPendientes = onSnapshot(qPend, async (snap)=>{
       const nuevos=[]; snap.forEach(d=>nuevos.push({id:d.id,...d.data()}));
       nuevos.sort((a,b)=>{ if(a.estado==='pendiente'&&b.estado==='programado')return -1; if(a.estado==='programado'&&b.estado==='pendiente')return 1; return 0; });
       if(prevCount!==-1 && nuevos.length>prevCount) sonar();
-      prevCount=nuevos.length; viajesPendientes=nuevos; render();
+      prevCount=nuevos.length; viajesPendientes=await enriquecerViajes(nuevos); render();
     });
     if(unsubTomados) unsubTomados();
     const qTom = query(collection(db,"servicios_prueba"),where("estado","==","tomado"),where("conductorId","==",user.uid));
-    unsubTomados = onSnapshot(qTom, (snap)=>{ const arr=[]; snap.forEach(d=>arr.push({id:d.id,...d.data()})); viajesTomados = arr; render(); });
+    unsubTomados = onSnapshot(qTom, async (snap)=>{ const arr=[]; snap.forEach(d=>arr.push({id:d.id,...d.data()})); viajesTomados = await enriquecerViajes(arr); render(); });
   }catch(e){ subInfo.textContent = "Error leyendo perfil: "+e.message; }
 });
 
@@ -99,6 +141,9 @@ async function render(){
   if(totalViajes===0){lista.innerHTML='<div class="vacio"><div>☕️</div>Sin viajes</div>';return;}
 
   for(let v of viajesTomados){
+    const nombreCliente = v._usuarioNombre || v.cliente || 'Cliente';
+    const telCliente = v._usuarioTelefono || v.telefono || '';
+    const badgeVerificado = v._usuarioVerificado ? `<span class="badge-verificado">✓ Registrado</span>` : '';
     const distOD = v.distanciaOrigenDestino || v.distanciaTotal || 0;
     const distCO = v.distanciaConductorOrigen || 0;
     const precio = v.precioCobrado || v.precio || v.precioCliente || v.precioEstimado || calcularPrecio(distOD);
@@ -106,7 +151,7 @@ async function render(){
     const card=document.createElement('div'); card.className='card activo'; card.dataset.tipo="tomado";
     card.innerHTML=`
       ${fechaHoraHtml}
-      <div class="card-head"><span class="cliente">${v.cliente||'Cliente'}</span><span class="tel">${v.telefono||''}</span></div>
+      <div class="card-head"><span class="cliente">👤 ${nombreCliente} ${badgeVerificado}</span><span class="tel">${telCliente}</span></div>
       <div class="ruta">
         <div class="line"><div class="dot-o"></div><div><small class="label">RECOGER <span class="dist-tag">${distCO? distCO.toFixed(1)+' km de ti' : ''}</span></small><br><b>${v.origen}</b></div></div>
         <div class="line"><div class="dot-d"></div><div><small class="label">DESTINO <span class="dist-tag2">${distOD? distOD.toFixed(1)+' km' : ''}</span></small><br><b>${v.destino}</b></div></div>
@@ -129,12 +174,12 @@ async function render(){
     `;
     card.querySelector('.btn-nav-completo').onclick=()=>abrirNavegacion(v);
     card.querySelector('.btn-wsp').onclick=()=>{
-      const telLimpio=(v.telefono||'').replace(/[^0-9]/g,''); if(!telLimpio) return alert("Sin teléfono");
-      const msg = `Hola ${v.cliente||''} 👋\nSoy ${conductorData.nombre}, tu conductor de CC DRIVERS 🚗\nVoy en camino.\n\n💰 Precio del viaje: $${precio} MXN`;
+      const telLimpio=(telCliente||'').replace(/[^0-9]/g,''); if(!telLimpio) return alert("Sin teléfono");
+      const msg = `Hola ${nombreCliente} 👋\nSoy ${conductorData.nombre}, tu conductor de CC DRIVERS 🚗\nVoy en camino.\n\n💰 Precio del viaje: $${precio} MXN`;
       window.open(`https://wa.me/52${telLimpio}?text=${encodeURIComponent(msg)}`,'_blank');
     };
     card.querySelector('.btn-finalizar').onclick=async()=>{
-      if(!confirm(`¿Finalizar viaje de ${v.cliente}?\n$${precio} MXN`)) return;
+      if(!confirm(`¿Finalizar viaje de ${nombreCliente}?\n$${precio} MXN`)) return;
       if(watchId) navigator.geolocation.clearWatch(watchId);
       await updateDoc(doc(db,"servicios_prueba",v.id),{ estado:"finalizado", finalizadoEn:new Date().toISOString() });
     };
@@ -142,6 +187,9 @@ async function render(){
   }
 
   for(let v of viajesPendientes){
+    const nombreCliente = v._usuarioNombre || v.cliente || 'Cliente';
+    const telCliente = v._usuarioTelefono || v.telefono || '';
+    const badgeVerificado = v._usuarioVerificado ? `<span class="badge-verificado">✓ Registrado</span>` : '';
     const distOD = v.distanciaOrigenDestino || v.distanciaTotal || v.distancia || 0;
     let distCO = 0; if(conductorCoords && v.origenLat && v.origenLng){ distCO = calcKm(conductorCoords, {lat:v.origenLat, lng:v.origenLng})*1.3; }
     const precioFijo = v.precio || v.precioCliente || v.precioEstimado || calcularPrecio(distOD);
@@ -149,7 +197,7 @@ async function render(){
     const card=document.createElement('div'); card.className='card'; card.dataset.tipo="pendiente";
     card.innerHTML=`
       ${horaHtml}
-      <div class="card-head"><span class="cliente">${v.cliente||'Cliente'}</span><span class="tel">${v.telefono||''}</span></div>
+      <div class="card-head"><span class="cliente">👤 ${nombreCliente} ${badgeVerificado}</span><span class="tel">${telCliente}</span></div>
       <div class="ruta">
         <div class="line"><div class="dot-o"></div><div><small class="label">RECOGER <span class="dist-tag">${distCO? distCO.toFixed(1)+' km de ti' : 'calculando...'}</span></small><br><b>${v.origen}</b></div></div>
         <div class="line"><div class="dot-d"></div><div><small class="label">DESTINO <span class="dist-tag2">${distOD? distOD.toFixed(1)+' km' : ''}</span></small><br><b>${v.destino}</b></div></div>
@@ -168,7 +216,7 @@ async function render(){
       await updateDoc(doc(db,"servicios_prueba",v.id),{ estado:"tomado", tomadoEn:new Date().toISOString(), conductorNombre:conductorData.nombre, conductorId: conductorData.uid, distanciaConductorOrigen:distCO, distanciaOrigenDestino:distOD, distanciaTotal:distOD, precioCobrado:precioFijo, tarifaKm:tarifa.por_km, tarifaUsada:tarifa, conductorLat:conductorCoords?.lat||null, conductorLng:conductorCoords?.lng||null, vistoPorAdmin:false });
     };
     card.querySelector('.btn-rechazar').onclick=async()=>{
-      if(!confirm(`¿Rechazar viaje de ${v.cliente||'Cliente'}?\nSe avisará al cliente: No hay conductores disponibles.`)) return;
+      if(!confirm(`¿Rechazar viaje de ${nombreCliente}?\nSe avisará al cliente: No hay conductores disponibles.`)) return;
       try{
         await updateDoc(doc(db,"servicios_prueba",v.id),{ 
           estado:"sin_conductores",
