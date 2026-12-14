@@ -1,0 +1,26 @@
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{background:#F2F2F7}
+.iphone{max-width:430px;min-height:100dvh;margin:0 auto;background:#fff;display:flex;flex-direction:column;position:relative}
+
+.login-wrap{flex:1;padding:48px 24px 24px;display:flex;flex-direction:column}
+.login-logo{display:flex;align-items:center;gap:8px;justify-content:center;margin-bottom:28px}
+.login-logo img{width:42px;height:42px;border-radius:10px;object-fit:cover}
+.login-logo span{font-weight:800;font-size:20px;letter-spacing:.5px}
+
+.login-title{font-size:28px;font-weight:800;text-align:center;letter-spacing:-.5px}
+.login-sub{font-size:14px;color:#8E8E93;text-align:center;margin:8px 0 28px}
+
+.field{margin-bottom:16px}
+.field label{display:block;font-size:13px;font-weight:600;color:#333;margin:0 0 6px 4px}
+.field input{width:100%;height:52px;border:1px solid #E5E5EA;border-radius:14px;padding:0 16px;font-size:16px;background:#F9F9FB;outline:none}
+.field input:focus{background:#fff;border-color:#000}
+
+.btn-black{width:100%;height:52px;background:#000;color:#fff;border:0;border-radius:14px;font-size:16px;font-weight:700;margin-top:8px;cursor:pointer}
+.btn-black:disabled{opacity:.6}
+
+.msg{min-height:22px;text-align:center;font-size:14px;color:#FF3B30;margin-top:12px}
+
+.login-link{display:block;text-align:center;margin-top:20px;font-size:14px;color:#333;text-decoration:none}
+.login-link b{color:#000}
+
+.login-footer{text-align:center;font-size:11px;color:#C7C7CC;padding:0 0 20px}
